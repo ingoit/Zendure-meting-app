@@ -12,7 +12,7 @@ HA_KEY = "C*dafwArEOXK"
 
 
 def device_id(device):
-    return device.get("deviceId") or device.get("snNumber") or device.get("sn") or ""
+    return device.get("deviceKey") or device.get("deviceId") or device.get("snNumber") or device.get("sn") or ""
 
 
 def prod_key(device):
@@ -91,7 +91,7 @@ class ZendureCloud:
         product = settings.get("product")
         if sn:
             for device in self.device_list:
-                if sn in (device.get("snNumber", ""), device.get("deviceId", ""), device.get("sn", "")):
+                if sn in (device.get("snNumber", ""), device.get("deviceKey", ""), device.get("deviceId", ""), device.get("sn", "")):
                     return device
             return None
         if product:
