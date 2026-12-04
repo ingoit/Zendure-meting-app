@@ -15,6 +15,25 @@ def dig(data, path):
     return current
 
 
+def extract(payload, spec):
+    if isinstance(spec, list):
+        total = 0.0
+        found = False
+        for item in spec:
+            sign = 1.0
+            path = item
+            if item.startswith("-"):
+                sign = -1.0
+                path = item[1:]
+            value = dig(payload, path)
+            if isinstance(value, (int, float)):
+                total += sign * float(value)
+                found = True
+        return total if found else None
+    value = dig(payload, spec)
+    return float(value) if isinstance(value, (int, float)) else None
+
+
 def fetch_json(url, timeout):
     request = urllib.request.Request(url, headers={"Accept": "application/json"})
     with urllib.request.urlopen(request, timeout=timeout) as response:
@@ -35,27 +54,8 @@ class ZendureDevice:
         self.last_payload = payload
         reading = {}
         for field, spec in self.fields.items():
-            reading[field] = self._extract(payload, spec)
+            reading[field] = extract(payload, spec)
         return reading
-
-    @staticmethod
-    def _extract(payload, spec):
-        if isinstance(spec, list):
-            total = 0.0
-            found = False
-            for item in spec:
-                sign = 1.0
-                path = item
-                if item.startswith("-"):
-                    sign = -1.0
-                    path = item[1:]
-                value = dig(payload, path)
-                if isinstance(value, (int, float)):
-                    total += sign * float(value)
-                    found = True
-            return total if found else None
-        value = dig(payload, spec)
-        return float(value) if isinstance(value, (int, float)) else None
 
 
 class Simulator:

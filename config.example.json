@@ -7,9 +7,14 @@
   "history_days": 30,
   "database": "zendure.db",
   "demo_mode": false,
+  "cloud": {
+    "enabled": false,
+    "token_env": "ZENDURE_CLOUD_TOKEN"
+  },
   "devices": {
     "p1": {
       "enabled": true,
+      "source": "local",
       "base_url": "http://192.168.1.50",
       "report_path": "/properties/report",
       "timeout_seconds": 5,
@@ -22,6 +27,7 @@
     },
     "battery": {
       "enabled": true,
+      "source": "local",
       "base_url": "http://192.168.1.51",
       "report_path": "/properties/report",
       "timeout_seconds": 5,

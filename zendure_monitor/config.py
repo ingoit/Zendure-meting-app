@@ -7,9 +7,11 @@ DEFAULT_CONFIG = {
     "history_days": 30,
     "database": "zendure.db",
     "demo_mode": False,
+    "cloud": {"enabled": False, "token_env": "ZENDURE_CLOUD_TOKEN"},
     "devices": {
         "p1": {
             "enabled": True,
+            "source": "local",
             "base_url": "http://192.168.1.50",
             "report_path": "/properties/report",
             "timeout_seconds": 5,
@@ -22,6 +24,7 @@ DEFAULT_CONFIG = {
         },
         "battery": {
             "enabled": True,
+            "source": "local",
             "base_url": "http://192.168.1.51",
             "report_path": "/properties/report",
             "timeout_seconds": 5,
