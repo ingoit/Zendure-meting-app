@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zendure Monitoring</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>Zendure Monitoring</h1>
+    <div class="header-right">
+      <span id="demo-badge" class="badge hidden">DEMO</span>
+      <span id="status-p1" class="status-dot"></span>
+      <span id="status-battery" class="status-dot"></span>
+      <span id="last-update" class="muted"></span>
+    </div>
+  </header>
+
+  <main>
+    <section class="cards">
+      <div class="card">
+        <h2>Netspanning</h2>
+        <div class="voltage-grid">
+          <div><span class="label">L1</span><span id="v-l1" class="value">–</span></div>
+          <div><span class="label">L2</span><span id="v-l2" class="value">–</span></div>
+          <div><span class="label">L3</span><span id="v-l3" class="value">–</span></div>
+        </div>
+        <div class="muted small">Frequentie: <span id="freq">–</span></div>
+      </div>
+
+      <div class="card">
+        <h2>Net vermogen</h2>
+        <div id="grid-power" class="value big">–</div>
+        <div class="muted small" id="grid-direction">–</div>
+      </div>
+
+      <div class="card">
+        <h2>Solar</h2>
+        <div id="solar-power" class="value big">–</div>
+        <div class="muted small">huidige opbrengst</div>
+      </div>
+
+      <div class="card">
+        <h2>Accu 800 Pro</h2>
+        <div id="soc-num" class="value big">–</div>
+        <div class="soc-bar"><div id="soc-bar" class="soc-fill"></div></div>
+        <div class="muted small" id="batt-power">–</div>
+      </div>
+
+      <div class="card">
+        <h2>Thuisverbruik</h2>
+        <div id="home-power" class="value big">–</div>
+        <div class="muted small">solar + net − accu</div>
+      </div>
+    </section>
+
+    <section class="charts-header">
+      <h2>Grafieken</h2>
+      <div class="range-buttons">
+        <button class="range-btn active" data-minutes="60">1u</button>
+        <button class="range-btn" data-minutes="360">6u</button>
+        <button class="range-btn" data-minutes="1440">24u</button>
+        <button class="range-btn" data-minutes="10080">7d</button>
+      </div>
+    </section>
+
+    <section class="charts">
+      <div class="chart-box">
+        <h3>Spanning per fase (V)</h3>
+        <canvas id="chart-voltage"></canvas>
+        <div class="legend">
+          <span><i style="background:#f87171"></i>L1</span>
+          <span><i style="background:#4ade80"></i>L2</span>
+          <span><i style="background:#60a5fa"></i>L3</span>
+        </div>
+      </div>
+      <div class="chart-box">
+        <h3>Vermogen (W)</h3>
+        <canvas id="chart-power"></canvas>
+        <div class="legend">
+          <span><i style="background:#fbbf24"></i>Net</span>
+          <span><i style="background:#4ade80"></i>Solar</span>
+          <span><i style="background:#60a5fa"></i>Accu (+ laden / − ontladen)</span>
+          <span><i style="background:#e879f9"></i>Thuis</span>
+        </div>
+      </div>
+      <div class="chart-box">
+        <h3>Accu SoC (%)</h3>
+        <canvas id="chart-soc"></canvas>
+        <div class="legend">
+          <span><i style="background:#22d3ee"></i>SoC</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="summary">
+      <h2>Vandaag</h2>
+      <div class="summary-grid">
+        <div><span class="label">Import</span><span id="sum-import" class="value">–</span></div>
+        <div><span class="label">Teruglevering</span><span id="sum-export" class="value">–</span></div>
+        <div><span class="label">Solar opbrengst</span><span id="sum-solar" class="value">–</span></div>
+        <div><span class="label">Accu geladen</span><span id="sum-charge" class="value">–</span></div>
+        <div><span class="label">Accu ontladen</span><span id="sum-discharge" class="value">–</span></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
