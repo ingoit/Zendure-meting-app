@@ -15,6 +15,10 @@ def device_id(device):
     return device.get("deviceId") or device.get("snNumber") or device.get("sn") or ""
 
 
+def prod_key(device):
+    return device.get("productKey") or device.get("prodkey") or ""
+
+
 class ZendureCloud:
     def __init__(self, token, timeout=10):
         decoded = base64.b64decode(token.strip()).decode("utf-8")
@@ -80,29 +84,30 @@ class ZendureCloud:
         self.client.on_message = self._on_message
         self.client.connect()
         for device in self.device_list:
-            prodkey = device.get("prodkey", "")
-            self.client.subscribe(f"iot/{prodkey}/{device_id(device)}/#")
+            self.client.subscribe(f"iot/{prod_key(device)}/{device_id(device)}/#")
 
     def resolve(self, settings):
         sn = settings.get("sn")
         product = settings.get("product")
-        for device in self.device_list:
-            if sn and sn in (device.get("snNumber", ""), device.get("deviceId", "")):
-                return device
+        if sn:
+            for device in self.device_list:
+                if sn in (device.get("snNumber", ""), device.get("deviceId", ""), device.get("sn", "")):
+                    return device
+            return None
         if product:
             needle = str(product).lower()
             for device in self.device_list:
-                haystack = f"{device.get('productId', '')} {device.get('name', '')}".lower()
+                haystack = f"{device.get('productKey', '')} {device.get('productModel', '')} {device.get('productId', '')} {device.get('name', '')}".lower()
                 if needle in haystack:
                     return device
+            return None
         if len(self.device_list) == 1:
             return self.device_list[0]
         return None
 
     def request(self, device):
-        prodkey = device.get("prodkey", "")
         self.client.publish(
-            f"iot/{prodkey}/{device_id(device)}/properties/read",
+            f"iot/{prod_key(device)}/{device_id(device)}/properties/read",
             json.dumps({"properties": ["getAll"]}),
         )
 

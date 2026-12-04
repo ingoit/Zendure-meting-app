@@ -119,7 +119,7 @@ class Handler(BaseHTTPRequestHandler):
                     "cloud_error": self.poller._cloud_error,
                     "cloud_connected": bool(self.poller.cloud and self.poller.cloud.client and self.poller.cloud.client.connected),
                     "cloud_device_list": [
-                        {key: device.get(key) for key in ("snNumber", "deviceId", "prodkey", "productId", "name")}
+                        {key: device.get(key) for key in ("snNumber", "deviceId", "productKey", "productModel", "productId", "name")}
                         for device in (self.poller.cloud.device_list if self.poller.cloud else [])
                     ],
                 },
