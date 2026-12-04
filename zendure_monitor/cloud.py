@@ -11,6 +11,10 @@ from .mqtt import MqttClient
 HA_KEY = "C*dafwArEOXK"
 
 
+def device_id(device):
+    return device.get("deviceId") or device.get("snNumber") or device.get("sn") or ""
+
+
 class ZendureCloud:
     def __init__(self, token, timeout=10):
         decoded = base64.b64decode(token.strip()).decode("utf-8")
@@ -77,8 +81,7 @@ class ZendureCloud:
         self.client.connect()
         for device in self.device_list:
             prodkey = device.get("prodkey", "")
-            device_id = device.get("deviceId", "")
-            self.client.subscribe(f"iot/{prodkey}/{device_id}/#")
+            self.client.subscribe(f"iot/{prodkey}/{device_id(device)}/#")
 
     def resolve(self, settings):
         sn = settings.get("sn")
@@ -98,18 +101,17 @@ class ZendureCloud:
 
     def request(self, device):
         prodkey = device.get("prodkey", "")
-        device_id = device.get("deviceId", "")
         self.client.publish(
-            f"iot/{prodkey}/{device_id}/properties/read",
+            f"iot/{prodkey}/{device_id(device)}/properties/read",
             json.dumps({"properties": ["getAll"]}),
         )
 
     def reading(self, device, fields):
-        payload = self.latest.get(device.get("deviceId", ""), {})
+        payload = self.latest.get(device_id(device), {})
         return {field: extract(payload, spec) for field, spec in fields.items()}
 
     def is_fresh(self, device, max_age):
-        ts = self.latest_ts.get(device.get("deviceId", ""))
+        ts = self.latest_ts.get(device_id(device))
         return ts is not None and (time.time() - ts) <= max_age
 
     def close(self):

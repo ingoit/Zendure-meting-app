@@ -3,7 +3,7 @@ import threading
 import time
 
 from .client import Simulator, ZendureDevice, fetch_json
-from .cloud import ZendureCloud
+from .cloud import ZendureCloud, device_id
 
 
 class Poller:
@@ -67,7 +67,7 @@ class Poller:
         row = {"ts": ts}
         if self.cloud is not None:
             for name, device in list(self.cloud_devices.items()):
-                if not isinstance(device, dict) or "deviceId" not in device:
+                if not isinstance(device, dict) or not device_id(device):
                     continue
                 try:
                     self.cloud.request(device)
@@ -76,13 +76,13 @@ class Poller:
                     self.status[name] = {"online": False, "last_ok": previous["last_ok"], "last_error": str(exc)}
             time.sleep(min(2.0, self.interval / 2))
             for name, device in list(self.cloud_devices.items()):
-                if not isinstance(device, dict) or "deviceId" not in device:
+                if not isinstance(device, dict) or not device_id(device):
                     continue
                 try:
                     settings = self.config["devices"][name]
                     reading = self.cloud.reading(device, settings.get("fields", {}))
                     row.update(reading)
-                    self.raw[name] = self.cloud.latest.get(device.get("deviceId", ""))
+                    self.raw[name] = self.cloud.latest.get(device_id(device))
                     if self.cloud.is_fresh(device, max(30, self.interval * 3)):
                         self.status[name] = {"online": True, "last_ok": ts, "last_error": None}
                     else:
@@ -120,8 +120,8 @@ class Poller:
     def fetch_raw(self, name, path):
         if name in self.cloud_devices and self.cloud is not None:
             device = self.cloud_devices[name]
-            if isinstance(device, dict) and "deviceId" in device:
-                payload = self.cloud.latest.get(device.get("deviceId", ""))
+            if isinstance(device, dict) and device_id(device):
+                payload = self.cloud.latest.get(device_id(device))
                 if payload is None:
                     raise RuntimeError("nog geen cloud-data ontvangen")
                 return payload
