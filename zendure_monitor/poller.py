@@ -52,6 +52,7 @@ class Poller:
             for name, settings in self.cloud_devices.items():
                 device = cloud.resolve(settings)
                 if device is None:
+                    self.cloud_devices[name] = None
                     self.status[name] = {"online": False, "last_ok": self.status[name]["last_ok"], "last_error": "apparaat niet gevonden in cloud deviceList"}
                 else:
                     self.cloud_devices[name] = device
