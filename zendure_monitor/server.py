@@ -97,6 +97,17 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/summary":
             rows = self.storage.history(today_start_ts())
             self._send_json(summarize(rows))
+        elif path == "/api/raw":
+            query = parse_qs(parsed.query)
+            device = query.get("device", [""])[0]
+            raw_path = query.get("path", ["/properties/report"])[0]
+            if not raw_path.startswith("/"):
+                raw_path = "/" + raw_path
+            try:
+                payload = self.poller.fetch_raw(device, raw_path)
+                self._send_json({"device": device, "path": raw_path, "payload": payload})
+            except Exception as exc:
+                self._send_json({"device": device, "path": raw_path, "error": str(exc)}, 502)
         elif path == "/api/status":
             self._send_json({
                 "status": self.poller.status,

@@ -14,14 +14,10 @@
       "report_path": "/properties/report",
       "timeout_seconds": 5,
       "fields": {
-        "v_l1": "voltageL1",
-        "v_l2": "voltageL2",
-        "v_l3": "voltageL3",
-        "p_l1": "powerL1",
-        "p_l2": "powerL2",
-        "p_l3": "powerL3",
-        "p_total": "totalPower",
-        "freq": "frequency"
+        "p_l1": "a_aprt_power",
+        "p_l2": "b_aprt_power",
+        "p_l3": "c_aprt_power",
+        "p_total": "total_power"
       }
     },
     "battery": {
@@ -30,10 +26,10 @@
       "report_path": "/properties/report",
       "timeout_seconds": 5,
       "fields": {
-        "soc": "soc",
-        "batt_power": "electricalPower",
-        "solar_power": "solarPower",
-        "grid_power": "gridPower"
+        "soc": "properties.electricLevel",
+        "batt_power": ["properties.packInputPower", "-properties.outputPackPower"],
+        "solar_power": "properties.solarInputPower",
+        "grid_power": "properties.gridInputPower"
       }
     }
   }

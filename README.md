@@ -58,16 +58,34 @@ in `config.json`, daarna `python3 app.py`. De app genereert dan realistische ges
 
 ## Veldmapping (fields)
 
-Zendure-firmware kan per model verschillen. In `config.json` staat per apparaat welke JSON-paden uit het report worden gelezen, bijvoorbeeld:
+In `config.json` staat per apparaat welke JSON-paden uit het report worden gelezen. De standaardwaarden zijn getest met een **Zendure P1-meter** en een **SolarFlow 800 Pro**:
 
 ```json
-"fields": {
-  "soc": "soc",
-  "batt_power": "electricalPower"
+"p1": {
+  "fields": {
+    "p_l1": "a_aprt_power",
+    "p_l2": "b_aprt_power",
+    "p_l3": "c_aprt_power",
+    "p_total": "total_power"
+  }
+},
+"battery": {
+  "fields": {
+    "soc": "properties.electricLevel",
+    "batt_power": ["properties.packInputPower", "-properties.outputPackPower"],
+    "solar_power": "properties.solarInputPower",
+    "grid_power": "properties.gridInputPower"
+  }
 }
 ```
 
-Geneste velden kun je met punten aangeven, bijv. `"soc": "properties.soc"`. Staat een veld niet in het report, dan toont de app `–` voor dat veld.
+- Geneste velden geef je aan met punten, bijv. `"soc": "properties.electricLevel"`.
+- Met een **lijst** bereken je een veld uit meerdere waarden; een `-` voor het pad draait het teken om. Hier: accuvermogen = laden (`packInputPower`) min ontladen (`outputPackPower`).
+- Staat een veld niet in het report, dan toont de app `–` voor dat veld. Let op: het lokale report van de P1-meter bevat alleen vermogens per fase en totaal — spanning en frequentie worden door de P1 niet lokaal blootgelegd.
+
+### Ruwe JSON bekijken (debug)
+
+`http://<server>:8080/api/raw?device=p1&path=/properties/report` toont de onbewerkte JSON van een apparaat. Handig om andere paden te probeinen als je firmware andere velden gebruikt.
 
 ## Tekenafspraken (vermogens)
 
@@ -84,6 +102,7 @@ Geneste velden kun je met punten aangeven, bijv. `"soc": "properties.soc"`. Staa
 | `GET /api/history?minutes=60` | Metingen van de afgelopen X minuten |
 | `GET /api/summary` | Dagtotalen (kWh) van vandaag |
 | `GET /api/status` | Poller-status en demo-modus |
+| `GET /api/raw?device=p1&path=/properties/report` | Ruwe JSON van een apparaat (debug) |
 
 ## Beveiliging
 

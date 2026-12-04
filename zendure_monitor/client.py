@@ -28,14 +28,34 @@ class ZendureDevice:
         self.report_path = settings.get("report_path", "/properties/report")
         self.timeout = settings.get("timeout_seconds", 5)
         self.fields = settings.get("fields", {})
+        self.last_payload = None
 
     def poll(self):
         payload = fetch_json(self.base_url + self.report_path, self.timeout)
+        self.last_payload = payload
         reading = {}
-        for field, path in self.fields.items():
-            value = dig(payload, path)
-            reading[field] = float(value) if isinstance(value, (int, float)) else None
+        for field, spec in self.fields.items():
+            reading[field] = self._extract(payload, spec)
         return reading
+
+    @staticmethod
+    def _extract(payload, spec):
+        if isinstance(spec, list):
+            total = 0.0
+            found = False
+            for item in spec:
+                sign = 1.0
+                path = item
+                if item.startswith("-"):
+                    sign = -1.0
+                    path = item[1:]
+                value = dig(payload, path)
+                if isinstance(value, (int, float)):
+                    total += sign * float(value)
+                    found = True
+            return total if found else None
+        value = dig(payload, spec)
+        return float(value) if isinstance(value, (int, float)) else None
 
 
 class Simulator:
