@@ -16,6 +16,7 @@
       <span id="last-update" class="muted"></span>
     </div>
   </header>
+  <div id="offline-banner" class="banner hidden"></div>
 
   <main>
     <section class="cards">
@@ -62,6 +63,7 @@
         <button class="range-btn" data-minutes="360">6u</button>
         <button class="range-btn" data-minutes="1440">24u</button>
         <button class="range-btn" data-minutes="10080">7d</button>
+        <button class="range-btn" data-minutes="43200">30d</button>
       </div>
     </section>
 
@@ -94,15 +96,37 @@
       </div>
     </section>
 
+    <section class="chart-box daily-box">
+      <h3>Energie per dag (kWh, laatste 30 dagen)</h3>
+      <canvas id="chart-daily"></canvas>
+      <div class="legend">
+        <span><i style="background:#4ade80"></i>Solar</span>
+        <span><i style="background:#fbbf24"></i>Import</span>
+        <span><i style="background:#f87171"></i>Teruglevering</span>
+      </div>
+    </section>
+
     <section class="summary">
-      <h2>Vandaag</h2>
+      <div class="charts-header">
+        <h2>Vandaag</h2>
+        <a class="range-btn" id="csv-link" href="/api/export.csv?days=30" download>CSV export (30d)</a>
+      </div>
       <div class="summary-grid">
         <div><span class="label">Import</span><span id="sum-import" class="value">–</span></div>
         <div><span class="label">Teruglevering</span><span id="sum-export" class="value">–</span></div>
         <div><span class="label">Solar opbrengst</span><span id="sum-solar" class="value">–</span></div>
         <div><span class="label">Accu geladen</span><span id="sum-charge" class="value">–</span></div>
         <div><span class="label">Accu ontladen</span><span id="sum-discharge" class="value">–</span></div>
+        <div><span class="label">Eigen verbruik</span><span id="sum-self" class="value">–</span></div>
+        <div><span class="label">Kosten vandaag</span><span id="sum-cost" class="value">–</span></div>
+        <div><span class="label">Terugleveropbrengst</span><span id="sum-revenue" class="value">–</span></div>
       </div>
+    </section>
+
+    <section class="summary actions">
+      <h2>Acties</h2>
+      <div id="actions" class="action-buttons"></div>
+      <div id="action-result" class="muted small"></div>
     </section>
   </main>
 

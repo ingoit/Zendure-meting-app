@@ -8,8 +8,12 @@ Webapp om je **Zendure P1-meter** en **Zendure 800 Pro-accu** te monitoren via j
 - Solar-opbrengst
 - Accu-status: SoC (%), laad-/ontlaadvermogen
 - Thuisverbruik (solar + net − accu)
-- Grafieken van vermogen en SoC (1u / 6u / 24u / 7d)
+- Grafieken van vermogen en SoC (1u / 6u / 24u / 7d / 30d)
+- Staafdiagram energie per dag (solar / import / teruglevering, 30 dagen)
 - Dagtotalen: import, teruglevering, solar-opbrengst, accu geladen/ontladen (kWh)
+- Eigen verbruik (%) en kosten/opbrengst in € (via tarieven in config)
+- Statusbolletjes per apparaat + banner/melding bij offline
+- CSV-export van de historie en configureerbare actie-knoppen (zie hieronder)
 
 Let op: de lokale API van de Zendure P1 geeft alleen vermogens door — spanning per fase en netfrequentie toont de app als `–` (alleen in demo-modus worden die gesimuleerd).
 
@@ -57,6 +61,40 @@ Zonder apparaten kun je de UI testen:
 
 in `config.json`, daarna `python3 app.py`. De app genereert dan realistische gesimuleerde data (dag/nacht solar, accu die laad/ontlaad). Zet `demo_mode` weer op `false` voor echte apparaten.
 
+## Tarieven (kosten/opbrengst in €)
+
+Zet in `config.json` je energieprijzen; het dashboard toont dan bij "Vandaag" de kosten en de terugleveropbrengst, plus het percentage solar dat je direct zelf verbruikt:
+
+```json
+"tariffs": {
+  "import_eur_per_kwh": 0.40,
+  "export_eur_per_kwh": 0.10
+}
+```
+
+## Actie-knoppen (lokaal apparaat aansturen)
+
+Per apparaat kun je in `config.json` acties definiëren die als knop in het dashboard verschijnen. De app stuurt dan een POST met de gegeven payload naar het lokale apparaat:
+
+```json
+"battery": {
+  "enabled": true,
+  "base_url": "http://<ip-van-je-800-pro>",
+  "actions": {
+    "forceer_laden": {
+      "path": "/properties/write",
+      "payload": { "properties": { "acOutOpen": true } }
+    }
+  }
+}
+```
+
+De exacte velden/payloads verschillen per firmware — bekijk `/api/raw?device=battery` en de Zendure-documentatie voor de juiste waarden. Acties zijn optioneel; zonder `actions` zie je geen knoppen.
+
+## CSV-export
+
+`http://<server>:8080/api/export.csv?days=30` downloadt alle metingen van de afgelopen X dagen als CSV (ook via de knop in het dashboard).
+
 ## Veldmapping (fields)
 
 In `config.json` staat per apparaat welke JSON-paden uit het report worden gelezen. De standaardwaarden zijn getest met een **Zendure P1-meter** en een **SolarFlow 800 Pro**:
@@ -101,7 +139,11 @@ In `config.json` staat per apparaat welke JSON-paden uit het report worden gelez
 |---|---|
 | `GET /api/latest` | Laatste meting + status per apparaat |
 | `GET /api/history?minutes=60` | Metingen van de afgelopen X minuten |
-| `GET /api/summary` | Dagtotalen (kWh) van vandaag |
+| `GET /api/summary` | Dagtotalen (kWh), eigen verbruik (%) en € van vandaag |
+| `GET /api/daily?days=30` | Per-dag totalen, pieken (max/min vermogen, max SoC) |
+| `GET /api/export.csv?days=30` | Metingen als CSV-download |
+| `GET /api/actions` | Geconfigureerde actie-knoppen per apparaat |
+| `POST /api/action` | Voer een actie uit: body `{"device": "battery", "action": "forceer_laden"}` |
 | `GET /api/status` | Poller-status en demo-modus |
 | `GET /api/raw?device=p1&path=/properties/report` | Ruwe JSON van een apparaat (debug) |
 

@@ -7,6 +7,7 @@ DEFAULT_CONFIG = {
     "history_days": 30,
     "database": "zendure.db",
     "demo_mode": False,
+    "tariffs": {"import_eur_per_kwh": 0.40, "export_eur_per_kwh": 0.10},
     "devices": {
         "p1": {
             "enabled": True,

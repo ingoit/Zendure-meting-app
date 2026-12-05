@@ -40,6 +40,21 @@ def fetch_json(url, timeout):
         return json.loads(response.read().decode("utf-8"))
 
 
+def post_json(url, payload, timeout):
+    request = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json", "Accept": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        body = response.read().decode("utf-8")
+    try:
+        return json.loads(body)
+    except ValueError:
+        return {"raw": body}
+
+
 class ZendureDevice:
     def __init__(self, name, settings):
         self.name = name

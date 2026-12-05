@@ -82,14 +82,38 @@ function renderCards(data) {
 
   if (m.ts) setText("last-update", "laatste meting " + fmtTimeFull(m.ts));
 
-  for (const [name, dotId] of [["p1", "status-p1"], ["battery", "status-battery"]]) {
-    const dot = document.getElementById(dotId);
+  const status = data.status || {};
+  for (const name of Object.keys(status)) {
+    const dot = document.getElementById("status-" + name);
     if (!dot) continue;
-    const st = data.status ? data.status[name] : null;
-    dot.className = "status-dot " + (st && st.online ? "online" : "offline");
-    dot.title = name + ": " + (st && st.online ? "online" : "offline") +
-      (st && st.last_error ? " (" + st.last_error + ")" : "");
+    const st = status[name];
+    dot.className = "status-dot " + (st.online ? "online" : "offline");
+    dot.title = name + ": " + (st.online ? "online" : "offline") +
+      (st.last_error ? " (" + st.last_error + ")" : "");
   }
+
+  const offlineNames = Object.keys(status).filter(name => !status[name].online);
+  const banner = document.getElementById("offline-banner");
+  if (banner) {
+    if (offlineNames.length) {
+      banner.textContent = "Offline: " + offlineNames.join(", ");
+      banner.classList.remove("hidden");
+    } else {
+      banner.classList.add("hidden");
+    }
+  }
+  if (offlineNames.length && !state.notifiedOffline) {
+    state.notifiedOffline = true;
+    if ("Notification" in window && Notification.permission === "granted") {
+      new Notification("Zendure Monitoring", { body: "Apparaat offline: " + offlineNames.join(", ") });
+    }
+  } else if (!offlineNames.length) {
+    state.notifiedOffline = false;
+  }
+}
+
+function fmtEur(v) {
+  return v === null || v === undefined ? "–" : "€ " + v.toFixed(2);
 }
 
 function renderSummary(data) {
@@ -98,6 +122,10 @@ function renderSummary(data) {
   setText("sum-solar", fmtKwh(data.solar_kwh));
   setText("sum-charge", fmtKwh(data.charge_kwh));
   setText("sum-discharge", fmtKwh(data.discharge_kwh));
+  setText("sum-self", data.self_consumption_pct === null || data.self_consumption_pct === undefined
+    ? "–" : data.self_consumption_pct.toFixed(0) + " %");
+  setText("sum-cost", fmtEur(data.cost_eur));
+  setText("sum-revenue", fmtEur(data.revenue_eur));
 }
 
 function drawChart(canvas, series, opts) {
@@ -211,6 +239,105 @@ function renderCharts(measurements) {
   drawChart(soc, [toSeries("soc", "#22d3ee")], { min: 0, max: 100, yFmt: v => v.toFixed(0) });
 }
 
+function drawDaily(canvas, days) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  if (!w || !h) return;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  if (!days.length) {
+    ctx.fillStyle = "#8b93a3";
+    ctx.font = "14px sans-serif";
+    ctx.fillText("Nog geen data", 20, h / 2);
+    return;
+  }
+  const fields = [["solar_kwh", "#4ade80"], ["import_kwh", "#fbbf24"], ["export_kwh", "#f87171"]];
+  const maxV = Math.max(0.001, ...days.flatMap(d => fields.map(f => d[f[0]] || 0)));
+  const padL = 44, padR = 8, padT = 10, padB = 24;
+  const iw = w - padL - padR;
+  const ih = h - padT - padB;
+  ctx.strokeStyle = "#232936";
+  ctx.fillStyle = "#8b93a3";
+  ctx.font = "11px sans-serif";
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const yv = maxV * i / 4;
+    const yy = padT + ih - (yv / maxV) * ih;
+    ctx.beginPath();
+    ctx.moveTo(padL, yy);
+    ctx.lineTo(w - padR, yy);
+    ctx.stroke();
+    ctx.textAlign = "right";
+    ctx.fillText(yv.toFixed(1), padL - 6, yy + 4);
+  }
+  const groupW = iw / days.length;
+  const barW = Math.max(2, Math.min(12, (groupW - 4) / fields.length));
+  days.forEach((d, i) => {
+    const x0 = padL + i * groupW + 2;
+    fields.forEach(([field, color], j) => {
+      const v = d[field] || 0;
+      const bh = (v / maxV) * ih;
+      ctx.fillStyle = color;
+      ctx.fillRect(x0 + j * (barW + 1), padT + ih - bh, barW, bh);
+    });
+    if (days.length <= 12 || i % Math.ceil(days.length / 10) === 0) {
+      ctx.fillStyle = "#8b93a3";
+      ctx.font = "10px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(d.date.slice(5), x0 + groupW / 2, h - 8);
+    }
+  });
+}
+
+async function refreshDaily() {
+  const canvas = document.getElementById("chart-daily");
+  if (!canvas) return;
+  const data = await fetchJson("/api/daily?days=30");
+  drawDaily(canvas, data.days || []);
+}
+
+async function refreshActions() {
+  const container = document.getElementById("actions");
+  if (!container) return;
+  const data = await fetchJson("/api/actions");
+  container.innerHTML = "";
+  const actions = data.actions || {};
+  let any = false;
+  for (const [device, names] of Object.entries(actions)) {
+    for (const name of names) {
+      any = true;
+      const btn = document.createElement("button");
+      btn.className = "range-btn action-btn";
+      btn.textContent = device + ": " + name;
+      btn.addEventListener("click", () => runAction(device, name, btn));
+      container.appendChild(btn);
+    }
+  }
+  if (!any) container.innerHTML = '<span class="muted small">geen acties geconfigureerd</span>';
+}
+
+async function runAction(device, action, btn) {
+  const result = document.getElementById("action-result");
+  btn.disabled = true;
+  try {
+    const res = await fetch("/api/action", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ device, action }),
+    });
+    const data = await res.json();
+    if (result) result.textContent = data.ok ? device + "/" + action + " uitgevoerd" : "fout: " + data.error;
+  } catch (e) {
+    if (result) result.textContent = "fout: " + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 async function refreshLatest() {
   const data = await fetchJson("/api/latest");
   renderCards(data);
@@ -218,7 +345,10 @@ async function refreshLatest() {
 
 async function refreshHistory() {
   const data = await fetchJson("/api/history?minutes=" + state.rangeMinutes);
-  renderCharts(data.measurements || []);
+  let measurements = data.measurements || [];
+  const stride = Math.max(1, Math.ceil(measurements.length / 600));
+  if (stride > 1) measurements = measurements.filter((_, i) => i % stride === 0);
+  renderCharts(measurements);
 }
 
 async function refreshSummary() {
@@ -230,6 +360,11 @@ async function refreshAll() {
   try { await refreshLatest(); } catch (e) { console.error(e); }
   try { await refreshHistory(); } catch (e) { console.error(e); }
   try { await refreshSummary(); } catch (e) { console.error(e); }
+  try { await refreshDaily(); } catch (e) { console.error(e); }
+}
+
+if ("Notification" in window && Notification.permission === "default") {
+  Notification.requestPermission();
 }
 
 document.querySelectorAll(".range-btn").forEach(btn => {
@@ -242,4 +377,6 @@ document.querySelectorAll(".range-btn").forEach(btn => {
 });
 
 refreshAll();
+refreshActions();
 setInterval(refreshAll, 5000);
+setInterval(refreshActions, 30000);
