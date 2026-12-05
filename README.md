@@ -4,13 +4,14 @@ Webapp om je **Zendure P1-meter** en **Zendure 800 Pro-accu** te monitoren via j
 
 ## Wat je ziet
 
-- Netspanning per fase (L1/L2/L3) en netfrequentie
-- Netvermogen (afname / teruglevering)
+- Netvermogen per fase en totaal (afname / teruglevering)
 - Solar-opbrengst
 - Accu-status: SoC (%), laad-/ontlaadvermogen
 - Thuisverbruik (solar + net − accu)
-- Grafieken van spanning, vermogen en SoC (1u / 6u / 24u / 7d)
+- Grafieken van vermogen en SoC (1u / 6u / 24u / 7d)
 - Dagtotalen: import, teruglevering, solar-opbrengst, accu geladen/ontladen (kWh)
+
+Let op: de lokale API van de Zendure P1 geeft alleen vermogens door — spanning per fase en netfrequentie toont de app als `–` (alleen in demo-modus worden die gesimuleerd).
 
 ## Vereisten
 
@@ -45,36 +46,6 @@ python3 app.py
 Open daarna in je browser: `http://<ip-van-de-machine>:8080`
 
 Handig om de app op een Raspberry Pi, NAS of oude laptop in de meterkast te draaien, bijvoorbeeld als background service met systemd.
-
-## Cloud-modus (spanning per fase via Zendure cloud)
-
-De lokale API van de Zendure P1 geeft alleen vermogen door — spanning per fase is alleen beschikbaar via de Zendure cloud (daar haalt ook de officièle app het vandaan). Zet daarom voor de P1 de cloud-bron aan:
-
-1. Haal je **Authorization Cloud Key** op in de Zendure-app: Profiel → "Authorization Cloud Key" → Abrufen
-2. Zet de token in een omgevingsvariabele (nooit in `config.json` of git), bijv. in de systemd-service:
-   ```ini
-   Environment=ZENDURE_CLOUD_TOKEN=<jouw-token>
-   ```
-3. In `config.json`:
-   ```json
-   "cloud": { "enabled": true, "token_env": "ZENDURE_CLOUD_TOKEN" },
-   "devices": {
-     "p1": {
-       "enabled": true,
-       "source": "cloud",
-       "sn": "<sn-of-deviceId-van-je-p1>",
-       "fields": {
-         "v_l1": "properties.voltageL1",
-         "v_l2": "properties.voltageL2",
-         "v_l3": "properties.voltageL3",
-         "p_total": "properties.totalPower"
-       }
-     }
-   }
-   ```
-   De exacte veldnamen in de cloud-payload zie je via `http://<server>:8080/api/raw?device=p1` — pas `fields` daarop aan.
-
-De cloud-verbinding gebruikt MQTT (protocol zoals de officiële Zendure-HA-integratie; de MQTT-route van Zendure zelf is niet versleuteld). De battery (800 Pro) kan lokaal blijven (`"source": "local"`).
 
 ## Demo-modus
 

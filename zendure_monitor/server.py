@@ -113,13 +113,6 @@ class Handler(BaseHTTPRequestHandler):
                 "status": self.poller.status,
                 "demo_mode": bool(self.config.get("demo_mode")),
                 "poll_interval_seconds": self.poller.interval,
-                "cloud_debug": {
-                    "enabled": bool(self.config.get("cloud", {}).get("enabled")),
-                    "cloud_devices": sorted(self.poller.cloud_devices.keys()),
-                    "cloud_error": self.poller._cloud_error,
-                    "cloud_connected": bool(self.poller.cloud and self.poller.cloud.client and self.poller.cloud.client.connected),
-                    "cloud_device_list": (self.poller.cloud.device_list if self.poller.cloud else []),
-                },
                 "server_time": int(time.time()),
             })
         elif path == "/":

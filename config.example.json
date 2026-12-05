@@ -7,10 +7,6 @@
   "history_days": 30,
   "database": "zendure.db",
   "demo_mode": false,
-  "cloud": {
-    "enabled": false,
-    "token_env": "ZENDURE_CLOUD_TOKEN"
-  },
   "devices": {
     "p1": {
       "enabled": true,

@@ -7,7 +7,6 @@ DEFAULT_CONFIG = {
     "history_days": 30,
     "database": "zendure.db",
     "demo_mode": False,
-    "cloud": {"enabled": False, "token_env": "ZENDURE_CLOUD_TOKEN"},
     "devices": {
         "p1": {
             "enabled": True,
