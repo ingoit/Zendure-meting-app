@@ -76,32 +76,6 @@ De lokale API van de Zendure P1 geeft alleen vermogen door — spanning per fase
 
 De cloud-verbinding gebruikt MQTT (protocol zoals de officiële Zendure-HA-integratie; de MQTT-route van Zendure zelf is niet versleuteld). De battery (800 Pro) kan lokaal blijven (`"source": "local"`).
 
-## Spanning per fase via de P1-poort van de slimme meter (DSMR)
-
-De Zendure P1 geeft lokaal alleen vermogen door; spanning zit wél in de ruwe P1-telegram van je slimme meter. Met een **USB-P1-reader** (RJ12 → USB, ca. €10–15) op je server leest de app die poort direct uit:
-
-1. Sluit de USB-P1-reader aan op de P1-poort van je slimme meter (meestal mét splitter, zodat de Zendure P1 er ook op kan blijven)
-2. Steek de USB in de server; check de poort: `ls /dev/ttyUSB*`
-3. In `config.json`:
-   ```json
-   "meter": {
-     "enabled": true,
-     "source": "dsmr",
-     "port": "/dev/ttyUSB0",
-     "baudrate": 115200,
-     "fields": {
-       "v_l1": "1-0:32.7.0",
-       "v_l2": "1-0:52.7.0",
-       "v_l3": "1-0:72.7.0",
-       "freq": "1-0:14.7.0"
-     }
-   }
-   ```
-   (DSMR v5 = 115200 baud; bij oudere meters soms 9600.)
-4. Voor een stabiele poortnaam, maak een udev-regel: `sudo nano /etc/udev/rules.d/99-p1.rules` met `SUBSYSTEM=="tty", ATTRS{idVendor}=="<fabrikant>", SYMLINK+="zendure-p1"` — herlaad met `sudo udevadm control --reload-rules`. Zet dan `"port": "/dev/zendure-p1"`.
-
-De ruwe telegram zie je via `http://<server>:8080/api/raw?device=meter`. De Zendure P1 zelf (vermogen) en de 800 Pro blijven via `"source": "local"` werken.
-
 ## Demo-modus
 
 Zonder apparaten kun je de UI testen:

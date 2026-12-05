@@ -4,7 +4,6 @@ import time
 
 from .client import Simulator, ZendureDevice, fetch_json
 from .cloud import ZendureCloud, device_id
-from .dsmr import DsmrReader
 
 
 class Poller:
@@ -21,7 +20,6 @@ class Poller:
         self.simulator = Simulator() if config.get("demo_mode") else None
         self.devices = {}
         self.cloud_devices = {}
-        self.dsmr_devices = {}
         self.cloud_cfg = config.get("cloud", {})
         self.cloud = None
         self._cloud_error = None
@@ -31,15 +29,6 @@ class Poller:
             if settings.get("source", "local") == "cloud":
                 self.cloud_devices[name] = settings
                 self.status[name] = {"online": False, "last_ok": None, "last_error": "cloud nog niet verbonden"}
-            elif settings.get("source", "local") == "dsmr":
-                reader = DsmrReader(
-                    settings.get("port", "/dev/ttyUSB0"),
-                    int(settings.get("baudrate", 115200)),
-                    settings.get("fields", {}),
-                )
-                reader.start()
-                self.dsmr_devices[name] = reader
-                self.status[name] = {"online": False, "last_ok": None, "last_error": "nog geen telegrammen ontvangen"}
             else:
                 self.devices[name] = ZendureDevice(name, settings)
                 self.status[name] = {"online": False, "last_ok": None, "last_error": None}
@@ -103,14 +92,6 @@ class Poller:
                 except Exception as exc:
                     previous = self.status[name]
                     self.status[name] = {"online": False, "last_ok": previous["last_ok"], "last_error": str(exc)}
-        for name, reader in self.dsmr_devices.items():
-            if reader.is_fresh(max(30, self.interval * 3)):
-                row.update(reader.latest)
-                self.raw[name] = reader.last_telegram
-                self.status[name] = {"online": True, "last_ok": ts, "last_error": None}
-            else:
-                previous = self.status[name]
-                self.status[name] = {"online": False, "last_ok": previous["last_ok"], "last_error": "geen telegrammen van de P1-poort"}
         for name, device in self.devices.items():
             try:
                 if self.simulator is not None:
@@ -145,11 +126,6 @@ class Poller:
                 if payload is None:
                     raise RuntimeError("nog geen cloud-data ontvangen")
                 return payload
-        if name in self.dsmr_devices:
-            telegram = self.dsmr_devices[name].last_telegram
-            if telegram is None:
-                raise RuntimeError("nog geen telegrammen ontvangen")
-            return {"telegram": telegram}
         device = self.devices.get(name)
         if device is None:
             raise KeyError(f"onbekend apparaat: {name}")
@@ -172,7 +148,5 @@ class Poller:
         self._stop.set()
         if self.cloud is not None:
             self.cloud.close()
-        for reader in self.dsmr_devices.values():
-            reader.stop()
         if self._thread is not None:
             self._thread.join(timeout=5)

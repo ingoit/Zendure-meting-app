@@ -22,18 +22,6 @@ DEFAULT_CONFIG = {
                 "p_total": "total_power",
             },
         },
-        "meter": {
-            "enabled": True,
-            "source": "dsmr",
-            "port": "/dev/ttyUSB0",
-            "baudrate": 115200,
-            "fields": {
-                "v_l1": "1-0:32.7.0",
-                "v_l2": "1-0:52.7.0",
-                "v_l3": "1-0:72.7.0",
-                "freq": "1-0:14.7.0",
-            },
-        },
         "battery": {
             "enabled": True,
             "source": "local",
